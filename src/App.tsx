@@ -798,7 +798,7 @@ export const App: React.FC = () => {
       (winTier === 'EPIC_JACKPOT' || winTier === 'MEGA_WIN' || winTier === 'BIG_WIN');
 
     // Reliably credit win amount to player's balance!
-    const nextBalance = balance + totalPayout;
+    let nextBalance = balance + totalPayout;
     if (totalPayout > 0) {
       setConsecutiveWins((w) => w + 1);
       setBalance((b) => b + totalPayout);
@@ -835,6 +835,7 @@ export const App: React.FC = () => {
     // that evaluated this spin, not a cabinet selected while reels spun.
     const quotaResult = quotaManager.addSpinProgress(resultGameId, totalBet, totalPayout);
     if (quotaResult.rewardCoins > 0) {
+      nextBalance += quotaResult.rewardCoins;
       setBalance((b) => b + quotaResult.rewardCoins);
       soundManager.playCoinTally();
     }
@@ -1491,7 +1492,7 @@ export const App: React.FC = () => {
       />
 
       {/* --- Modals & Overlays --- */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<div className="sloty-loading-overlay" role="status">Loading cabinet feature…</div>}>
         {/* Win Celebration Modal */}
         {celebration && (
           <WinCelebrationModal

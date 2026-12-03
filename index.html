@@ -21,9 +21,20 @@
         }
       })();
     </script>
+    <style>
+      #sloty-boot { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: #07090e; color: #f8e4ac; font-family: system-ui, sans-serif; }
+      #sloty-boot strong { font-size: clamp(2rem, 9vw, 4rem); letter-spacing: .24em; text-indent: .24em; color: #fcd34d; text-shadow: 0 0 28px #f59e0b55; }
+      #sloty-boot p { margin: 0; font-size: .85rem; color: #a5adba; }
+    </style>
   </head>
   <body class="bg-casino-950 text-slate-100 min-h-screen">
-    <div id="root"></div>
+    <div id="root">
+      <div id="sloty-boot" role="status">
+        <strong>SLOTY</strong>
+        <p>Opening the arcade…</p>
+        <noscript><p>JavaScript is required to open the four cabinets.</p></noscript>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

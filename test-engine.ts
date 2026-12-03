@@ -267,9 +267,8 @@ for (let i = 1; i < xpSamples.length; i++) {
 }
 console.log(`✓ Progression maxBet monotonically non-decreasing (level 1..${prevProg.level}, up to maxBet=${prevProg.maxBet})`);
 
-console.log('\n✓ ALL ENGINE & MATH REGRESSION CHECKS PASSED (regression guards for SLOTY\'s own model — not a certification)');
 
- // Saved data and quota regression checks (deterministic).
+// Saved data and quota regression checks (deterministic).
 assert.equal(storage.getNumber.call({ ...storage, getItem: () => 'Infinity' }, 'test', 7), 7);
 assert.equal(storage.getNumber.call({ ...storage, getItem: () => ' ' }, 'test', 7), 7);
 assert.equal(storage.getBoolean.call({ ...storage, getItem: () => 'invalid' }, 'test', true), true);
@@ -304,3 +303,5 @@ for (const def of getAllGames()) {
   assert.equal(quotaManager.getState(def.id).totalCompletedCycles, 1);
 }
 console.log('✓ Saved-state validation and one-time quota completion checks passed.');
+
+console.log('\n✓ ALL ENGINE & MATH REGRESSION CHECKS PASSED (regression guards for SLOTY\'s own model — not a certification)');
