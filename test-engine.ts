@@ -6,6 +6,7 @@ import { quotaManager, normalizeQuotaState } from './src/engine/quotaSystem';
 import { normalizeGameStats, isSavedGrid } from './src/utils/playerState';
 import { storage } from './src/utils/storage';
 import assert from 'node:assert/strict';
+import { parseBackup } from './src/utils/saveBackup';
 
 console.log('--- SLOTY ENGINE & MATH REGRESSION SUITE (self-measured — not a certification) ---');
 
@@ -304,4 +305,14 @@ for (const def of getAllGames()) {
 }
 console.log('✓ Saved-state validation and one-time quota completion checks passed.');
 
+const makeBackup = (data: unknown) => JSON.stringify({ format: 'SLOTY', version: 1, data });
+assert.deepEqual(parseBackup(makeBackup({ sloty_balance: '250', sloty_graphics: 'low', unrelated: 'ignore' })), { sloty_balance: '250', sloty_graphics: 'low' });
+assert.throws(() => parseBackup(makeBackup({ sloty_balance: 'Infinity' })));
+assert.throws(() => parseBackup(makeBackup({ sloty_haptics: 'maybe' })));
+assert.throws(() => parseBackup(makeBackup({ sloty_graphics: 'unknown' })));
+assert.throws(() => parseBackup(makeBackup({ sloty_active_game: 'unknown' })));
+assert.throws(() => parseBackup(makeBackup({ sloty_stats: 'null' })));
+assert.throws(() => parseBackup(makeBackup({ unrelated: 'ignore' })));
+assert.throws(() => parseBackup(JSON.stringify({ format: 'SLOTY', version: 2, data: { sloty_balance: '250' } })));
+console.log('✓ Portable save validation checks passed.');
 console.log('\n✓ ALL ENGINE & MATH REGRESSION CHECKS PASSED (regression guards for SLOTY\'s own model — not a certification)');

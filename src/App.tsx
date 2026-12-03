@@ -19,6 +19,7 @@ import { soundManager } from './audio/soundManager';
 import { storage } from './utils/storage';
 import { isSavedGrid, nonnegativeInteger, normalizeGameStats } from './utils/playerState';
 import { useReducedMotion } from './utils/useReducedMotion';
+import { CabinetPreferences, type GraphicsPreset } from './components/modals/CabinetPreferences';
 import { HeaderBar } from './components/hud/HeaderBar';
 import { JackpotMarquee } from './components/hud/JackpotMarquee';
 import { VegasTicker } from './components/hud/VegasTicker';
@@ -154,6 +155,21 @@ const BONUS_COOLDOWN_MS = 4 * 60 * 60 * 1000; // 4 hours
 
 export const App: React.FC = () => {
   const reducedMotion = useReducedMotion();
+  const [graphics, setGraphics] = useState<GraphicsPreset>(() => {
+    const saved = storage.getItem('sloty_graphics');
+    return saved === 'low' || saved === 'balanced' ? saved : 'full';
+  });
+  const [haptics, setHaptics] = useState(() => storage.getBoolean('sloty_haptics', true));
+  const [showPreferences, setShowPreferences] = useState(false);
+  const [headerToolsOpen, setHeaderToolsOpen] = useState(false);
+  const [pageVisible, setPageVisible] = useState(() => !document.hidden);
+  useEffect(() => {
+    const sync = () => setPageVisible(!document.hidden);
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, []);
+  useEffect(() => { storage.setItem('sloty_graphics', graphics); }, [graphics]);
+  useEffect(() => { soundManager.setHapticsEnabled(haptics); }, [haptics]);
   const [unlockedQuotaTier, setUnlockedQuotaTier] = useState<QuotaTier | null>(null);
   const [consecutiveWins, setConsecutiveWins] = useState<number>(0);
   // --- Persistent Storage State (Dual LocalStorage + Cookie Mirroring) ---
@@ -340,6 +356,8 @@ export const App: React.FC = () => {
     showBonusWheelModal ||
     showPaytableModal ||
     showLeaderboardModal ||
+    showPreferences ||
+    headerToolsOpen ||
     levelUpData !== null;
 
   useEffect(() => {
@@ -1053,7 +1071,7 @@ export const App: React.FC = () => {
 
   // Handle continuous Auto-Spins and Free-Spins cadence
   useEffect(() => {
-    if (isSpinning || isModalOpen) {
+    if (isSpinning || isModalOpen || !pageVisible) {
       return;
     }
 
@@ -1078,6 +1096,7 @@ export const App: React.FC = () => {
     freeSpinsRemaining,
     autoSpinsRemaining,
     isModalOpen,
+    pageVisible,
     executeSpin,
     isTurbo,
   ]);
@@ -1090,6 +1109,7 @@ export const App: React.FC = () => {
       // Do not intercept browser/OS shortcuts, text editing or native
       // activation of the currently focused button/link.
       if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (showPreferences || headerToolsOpen) return;
       const target = e.target instanceof Element ? e.target : null;
       if (target?.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return;
       if ((e.code === 'Space' || e.code === 'Enter') &&
@@ -1248,6 +1268,8 @@ export const App: React.FC = () => {
     handleMaxBet,
     handleSelectGame,
     handleStartFreeSpins,
+    showPreferences,
+    headerToolsOpen,
   ]);
 
   const isTimber = activeGameId === 'timber-critters';
@@ -1262,11 +1284,11 @@ export const App: React.FC = () => {
       <SceneBackdrop sceneId={currentSceneId} activeGameId={activeGameId} />
 
       {/* 1b. Atmospheric Lighting, Searchlights & Stardust Wash */}
-      <VegasAmbience activeGameId={activeGameId} />
+      {graphics !== 'low' && !reducedMotion && pageVisible && <VegasAmbience activeGameId={activeGameId} />}
 
       {/* 2. Full-Screen 60 FPS Cascading Cash & Currency / Autumn Leaf Rain Canvas */}
       <CashRainCanvas
-        enabled={!reducedMotion}
+        enabled={!reducedMotion && graphics !== 'low' && pageVisible}
         activeGameId={activeGameId}
         intensity={
           celebration ? 'jackpot' : freeSpinsRemaining > 0 ? 'heavy' : winAmount > 0 ? 'light' : 'idle'
@@ -1274,7 +1296,7 @@ export const App: React.FC = () => {
       />
 
       {/* 2b. Interactive Themed Particle Cursor & Radial Tap Bursts */}
-      <ThemedCursorFX activeGameId={activeGameId} enabled={!reducedMotion} />
+      <ThemedCursorFX activeGameId={activeGameId} enabled={!reducedMotion && graphics === 'full' && pageVisible} />
 
       {/* 3. Motorized Armored Vault Blast Doors Full Slide Transitions */}
       <VaultBlastDoors
@@ -1299,6 +1321,8 @@ export const App: React.FC = () => {
         onSelectGame={handleSelectGame}
         isSpinning={isSpinning}
         onToggleMute={() => setIsMuted((prev) => !prev)}
+        onOpenPreferences={() => setShowPreferences(true)}
+        onToolsOpenChange={setHeaderToolsOpen}
         onOpenPaytable={() => setShowPaytableModal(true)}
         onOpenBonusWheel={() => setShowBonusWheelModal(true)}
         onOpenLeaderboard={() => setShowLeaderboardModal(true)}
@@ -1490,6 +1514,8 @@ export const App: React.FC = () => {
         unlockedTier={unlockedQuotaTier}
         onClearUnlockedTier={() => setUnlockedQuotaTier(null)}
       />
+
+      {showPreferences && <CabinetPreferences graphics={graphics} onGraphics={setGraphics} haptics={haptics} onHaptics={setHaptics} stats={stats} canManage={!isSpinning && freeSpinsRemaining === 0 && feverSpinsLeft === 0 && autoSpinsRemaining === 0 && !celebration && !showFreeSpinsModal && !showHoldAndSpinModal && !showMysteryPickModal && !showGambleModal && !showBonusWheelModal && !levelUpData} onClose={() => setShowPreferences(false)} />}
 
       {/* --- Modals & Overlays --- */}
       <Suspense fallback={<div className="sloty-loading-overlay" role="status">Loading cabinet feature…</div>}>

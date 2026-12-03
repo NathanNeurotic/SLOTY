@@ -44,6 +44,10 @@ game is the long save-file grind.
 
 Keyboard focus follows the active cabinet's color palette. The browser's reduced-motion preference disables decorative canvas rain, cursor particles, and confetti. Auto-spins and free-spin sequences pause while a game modal is open. Each cabinet's final quota chapter is rewarded once; completed progress remains visible.
 
+## Cabinet preferences and backups
+
+Open the desktop Audio Mixer or mobile Tools & Settings, then **Cabinet preferences & save tools**. The panel includes three graphics presets, a vibration toggle, lifetime statistics and portable JSON save export/import. Restore replaces recognized fields present in the backup and leaves other stored settings intact. Finish active rounds and queued spins first. Active bonuses and reel animations are not portable. Queued spins and decorative canvas effects pause in background tabs.
+
 ## The casino floor is simulated
 
 The "multiplayer" floor — neighbours, live win feeds, the hall-of-fame board —
