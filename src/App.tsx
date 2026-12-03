@@ -17,6 +17,8 @@ import type { GameId } from './games/types';
 import { getGame } from './games/gameRegistry';
 import { soundManager } from './audio/soundManager';
 import { storage } from './utils/storage';
+import { isSavedGrid, nonnegativeInteger, normalizeGameStats } from './utils/playerState';
+import { useReducedMotion } from './utils/useReducedMotion';
 import { HeaderBar } from './components/hud/HeaderBar';
 import { JackpotMarquee } from './components/hud/JackpotMarquee';
 import { VegasTicker } from './components/hud/VegasTicker';
@@ -151,20 +153,21 @@ function getWinTierAnnouncerLine(tier: WinTier, gameId: GameId): string {
 const BONUS_COOLDOWN_MS = 4 * 60 * 60 * 1000; // 4 hours
 
 export const App: React.FC = () => {
+  const reducedMotion = useReducedMotion();
   const [unlockedQuotaTier, setUnlockedQuotaTier] = useState<QuotaTier | null>(null);
   const [consecutiveWins, setConsecutiveWins] = useState<number>(0);
   // --- Persistent Storage State (Dual LocalStorage + Cookie Mirroring) ---
   const [balance, setBalance] = useState<number>(() =>
-    storage.getNumber('sloty_balance', 50000)
+    nonnegativeInteger(storage.getNumber('sloty_balance', 50000), 50000)
   );
 
   const [totalXp, setTotalXp] = useState<number>(() =>
-    storage.getNumber('sloty_xp', 0)
+    nonnegativeInteger(storage.getNumber('sloty_xp', 0))
   );
   const progression = calculateProgression(totalXp);
 
   const [lastBonusClaimTime, setLastBonusClaimTime] = useState<number>(() =>
-    storage.getNumber('sloty_bonus_time', 0)
+    Math.min(Date.now(), nonnegativeInteger(storage.getNumber('sloty_bonus_time', 0)))
   );
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
@@ -173,14 +176,7 @@ export const App: React.FC = () => {
   );
 
   const [stats, setStats] = useState<GameStats>(() =>
-    storage.getJSON<GameStats>('sloty_stats', {
-      totalSpins: 0,
-      totalWagered: 0,
-      totalWon: 0,
-      biggestWin: 0,
-      freeSpinsPlayed: 0,
-      holdAndSpinsPlayed: 0,
-    })
+    normalizeGameStats(storage.getJSON<unknown>('sloty_stats', null))
   );
 
   // --- Active Game & Bet State (Persisted) ---
@@ -246,7 +242,7 @@ export const App: React.FC = () => {
   const [winAmount, setWinAmount] = useState(0);
   const [autoSpinsRemaining, setAutoSpinsRemaining] = useState(0);
   const [feverCharge, setFeverCharge] = useState<number>(() =>
-    storage.getNumber('sloty_fever_charge', 35)
+    Math.min(100, nonnegativeInteger(storage.getNumber('sloty_fever_charge', 35), 35))
   );
   const [feverSpinsLeft, setFeverSpinsLeft] = useState(0);
 
@@ -262,8 +258,8 @@ export const App: React.FC = () => {
   const [showLeaderboardModal, setShowLeaderboardModal] = useState(false);
   const [peakBalance, setPeakBalance] = useState<number>(() =>
     Math.max(
-      storage.getNumber('sloty_peak_balance', 50000),
-      storage.getNumber('sloty_balance', 50000)
+      nonnegativeInteger(storage.getNumber('sloty_peak_balance', 50000), 50000),
+      balance
     )
   );
   const effectivePeakBalance = Math.max(peakBalance, balance);
@@ -285,12 +281,8 @@ export const App: React.FC = () => {
 
   // Initial grid conforming strictly to active game's dimensions (reels x rows)
   const [currentGrid, setCurrentGrid] = useState<SymbolGrid>(() => {
-    const saved = storage.getJSON<SymbolGrid | null>('sloty_grid', null);
-    if (
-      saved &&
-      saved.length === (activeGameDef.reels || 5) &&
-      saved.every((col) => col.length === activeGameDef.rows)
-    ) {
+    const saved = storage.getJSON<unknown>('sloty_grid', null);
+    if (isSavedGrid(saved, activeGameDef)) {
       return saved;
     }
     return generateRandomGrid(activeGameDef);
@@ -347,6 +339,7 @@ export const App: React.FC = () => {
     showGambleModal ||
     showBonusWheelModal ||
     showPaytableModal ||
+    showLeaderboardModal ||
     levelUpData !== null;
 
   useEffect(() => {
@@ -805,7 +798,7 @@ export const App: React.FC = () => {
       (winTier === 'EPIC_JACKPOT' || winTier === 'MEGA_WIN' || winTier === 'BIG_WIN');
 
     // Reliably credit win amount to player's balance!
-    const nextBalance = balance + totalPayout;
+    let nextBalance = balance + totalPayout;
     if (totalPayout > 0) {
       setConsecutiveWins((w) => w + 1);
       setBalance((b) => b + totalPayout);
@@ -841,6 +834,11 @@ export const App: React.FC = () => {
     // Update Unreasonable Boss / Camp Quota System — attributed to the game
     // that evaluated this spin, not a cabinet selected while reels spun.
     const quotaResult = quotaManager.addSpinProgress(resultGameId, totalBet, totalPayout);
+    if (quotaResult.rewardCoins > 0) {
+      nextBalance += quotaResult.rewardCoins;
+      setBalance((b) => b + quotaResult.rewardCoins);
+      soundManager.playCoinTally();
+    }
     if (quotaResult.unlockedTier) {
       setUnlockedQuotaTier(quotaResult.unlockedTier);
       if (quotaResult.unlockedTier.tier === 5) {
@@ -1055,15 +1053,7 @@ export const App: React.FC = () => {
 
   // Handle continuous Auto-Spins and Free-Spins cadence
   useEffect(() => {
-    if (
-      isSpinning ||
-      celebration !== null ||
-      showFreeSpinsModal ||
-      showHoldAndSpinModal ||
-      showMysteryPickModal ||
-      showGambleModal ||
-      levelUpData !== null
-    ) {
+    if (isSpinning || isModalOpen) {
       return;
     }
 
@@ -1087,12 +1077,7 @@ export const App: React.FC = () => {
     isSpinning,
     freeSpinsRemaining,
     autoSpinsRemaining,
-    celebration,
-    showFreeSpinsModal,
-    showHoldAndSpinModal,
-    showMysteryPickModal,
-    showGambleModal,
-    levelUpData,
+    isModalOpen,
     executeSpin,
     isTurbo,
   ]);
@@ -1102,10 +1087,15 @@ export const App: React.FC = () => {
     const KONAMI_CODE = ['arrowup', 'arrowup', 'arrowdown', 'arrowdown', 'arrowleft', 'arrowright', 'arrowleft', 'arrowright', 'b', 'a'];
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Avoid hotkeys when typing in debug input
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) {
-        return;
-      }
+      // Do not intercept browser/OS shortcuts, text editing or native
+      // activation of the currently focused button/link.
+      if (e.defaultPrevented || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (target?.closest('input, select, textarea, [contenteditable]:not([contenteditable="false"])')) return;
+      if ((e.code === 'Space' || e.code === 'Enter') &&
+          target?.closest('button, a[href], [role="button"]')) return;
+      if (e.repeat && e.code !== 'Space' && e.code !== 'Enter' &&
+          e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
 
       // Track Konami Code Cheat sequence
       const codeKey = e.key.toLowerCase();
@@ -1265,7 +1255,7 @@ export const App: React.FC = () => {
   const isPs2 = activeGameId === 'ps2-legends';
 
   return (
-    <div className={`fixed inset-0 h-[100dvh] max-h-[100dvh] w-screen text-slate-100 flex flex-col justify-between selection:bg-gold selection:text-black overflow-hidden select-none transition-colors duration-300 ${
+    <div data-cabinet={activeGameId} className={`fixed inset-0 h-[100dvh] max-h-[100dvh] w-screen text-slate-100 flex flex-col justify-between selection:bg-gold selection:text-black overflow-hidden select-none transition-colors duration-300 ${
       isPs2 ? 'bg-[#00040a]' : isPixel ? 'bg-[#060112]' : isTimber ? 'bg-[#020d06]' : 'bg-casino-950'
     }`}>
       {/* 1. Dynamic Panoramic Scene Backdrop (Enchanted Forest vs Fort Knox Vault) */}
@@ -1276,6 +1266,7 @@ export const App: React.FC = () => {
 
       {/* 2. Full-Screen 60 FPS Cascading Cash & Currency / Autumn Leaf Rain Canvas */}
       <CashRainCanvas
+        enabled={!reducedMotion}
         activeGameId={activeGameId}
         intensity={
           celebration ? 'jackpot' : freeSpinsRemaining > 0 ? 'heavy' : winAmount > 0 ? 'light' : 'idle'
@@ -1283,7 +1274,7 @@ export const App: React.FC = () => {
       />
 
       {/* 2b. Interactive Themed Particle Cursor & Radial Tap Bursts */}
-      <ThemedCursorFX activeGameId={activeGameId} />
+      <ThemedCursorFX activeGameId={activeGameId} enabled={!reducedMotion} />
 
       {/* 3. Motorized Armored Vault Blast Doors Full Slide Transitions */}
       <VaultBlastDoors
@@ -1497,15 +1488,11 @@ export const App: React.FC = () => {
         consecutiveWins={consecutiveWins}
         winAmount={spinResult?.totalPayout || 0}
         unlockedTier={unlockedQuotaTier}
-        onRewardCoins={(amount) => {
-          setBalance((b) => b + amount);
-          soundManager.playCoinTally();
-        }}
         onClearUnlockedTier={() => setUnlockedQuotaTier(null)}
       />
 
       {/* --- Modals & Overlays --- */}
-      <Suspense fallback={null}>
+      <Suspense fallback={<div className="sloty-loading-overlay" role="status">Loading cabinet feature…</div>}>
         {/* Win Celebration Modal */}
         {celebration && (
           <WinCelebrationModal

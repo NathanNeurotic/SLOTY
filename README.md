@@ -33,7 +33,7 @@ game is the long save-file grind.
 
 - **Space**: spin / quick stop
 - **G**: switch game (cycles all four cabinets)
-- **P**: paytable • **B**: max bet • **M**: mute • **T**: turbo
+- **P**: paytable • **B**: max bet • **M**: mute • **T**: turbo • **A**: start/stop auto-spin • **F**: toggle simulated casino floor
 - **↑ / ↓**: bet per line
 - **Konami Code (↑ ↑ ↓ ↓ ← → ← → B A)**: secret retro cheat code (+2,500 credits)
 - **Mechanical Reel Nudge**: near-miss spins have a chance to trigger a mechanical solenoid nudge into the bonus
@@ -41,6 +41,8 @@ game is the long save-file grind.
 - **Mystery Safecracker Multi-Pick Bonus**: pick mystery safes, hollow logs, prize cubes, and memory card sectors for cash bullion, multipliers up to 75X, and extra picks. Selectable anytime in the Double-Up gamble modal or debug suite
 - **Responsive Mobile Touch Deck**: dedicated bottom touch controls with 32px+ touch targets, dynamic reel fitting engine, and landscape phone support
 - **Haptic & Enhanced Audio**: vibration feedback on spin start, reel stops, scatter lands, and jackpot sirens, paired with themed chimes and bells
+
+Keyboard focus follows the active cabinet's color palette. The browser's reduced-motion preference disables decorative canvas rain, cursor particles, and confetti. Auto-spins and free-spin sequences pause while a game modal is open. Each cabinet's final quota chapter is rewarded once; completed progress remains visible.
 
 ## The casino floor is simulated
 

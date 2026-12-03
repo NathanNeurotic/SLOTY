@@ -45,6 +45,9 @@ export const GameSelector: React.FC<GameSelectorProps> = ({
           return (
             <button
               key={g.id}
+              aria-label={g.name}
+              aria-pressed={isActive}
+              data-cabinet-select=""
               onClick={() => handleSelect(g.id)}
               disabled={disabled}
               title={`${g.name} (${g.reels}x${g.rows} Reels • ${g.defaultLines} Lines)`}
@@ -90,6 +93,9 @@ export const GameSelector: React.FC<GameSelectorProps> = ({
           return (
             <button
               key={g.id}
+              aria-label={g.name}
+              aria-pressed={isActive}
+              data-cabinet-select=""
               onClick={() => handleSelect(g.id)}
               disabled={disabled}
               title={`${g.name} (${g.reels}x${g.rows} Reels • ${g.defaultLines} Lines)`}
@@ -135,6 +141,9 @@ export const GameSelector: React.FC<GameSelectorProps> = ({
           return (
             <button
               key={g.id}
+              aria-label={g.name}
+              aria-pressed={isActive}
+              data-cabinet-select=""
               onClick={() => handleSelect(g.id)}
               disabled={disabled}
               title={`${g.name} (${g.reels}x${g.rows} Reels • ${g.defaultLines} Lines)`}
@@ -176,6 +185,9 @@ export const GameSelector: React.FC<GameSelectorProps> = ({
         return (
           <button
             key={g.id}
+            aria-label={g.name}
+            aria-pressed={isActive}
+            data-cabinet-select=""
             onClick={() => handleSelect(g.id)}
             disabled={disabled}
             title={`${g.name} (${g.reels}x${g.rows} Reels • ${g.defaultLines} Lines)`}

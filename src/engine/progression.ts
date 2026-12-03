@@ -25,14 +25,17 @@ export function getXpRequiredForLevel(targetLevel: number): number {
 }
 
 export function calculateProgression(totalXp: number): ProgressionState {
+  totalXp = Number.isFinite(totalXp) ? Math.max(0, totalXp) : 0;
   let level = 1;
-  while (totalXp >= getXpRequiredForLevel(level + 1)) {
+  let xpForCurrentLevel = 0;
+  let xpForNextLevel = getXpDeltaForLevel(level);
+  // Walk the thresholds once instead of recalculating their prefix sums
+  // for every candidate level.
+  while (level < 300 && totalXp >= xpForNextLevel) {
     level++;
-    if (level >= 300) break; // Hard safety clamp
+    xpForCurrentLevel = xpForNextLevel;
+    xpForNextLevel += getXpDeltaForLevel(level);
   }
-
-  const xpForCurrentLevel = getXpRequiredForLevel(level);
-  const xpForNextLevel = getXpRequiredForLevel(level + 1);
   const xpNeededThisLevel = Math.max(1, xpForNextLevel - xpForCurrentLevel);
   const currentLevelProgress = Math.max(0, totalXp - xpForCurrentLevel);
   const progressPercent = Math.min(100, Math.floor((currentLevelProgress / xpNeededThisLevel) * 100));

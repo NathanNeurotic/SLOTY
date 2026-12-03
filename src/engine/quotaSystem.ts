@@ -191,6 +191,24 @@ export interface QuotaState {
   totalCompletedCycles: number;
 }
 
+// Restore legacy saves defensively without discarding valid progress.
+export function normalizeQuotaState(value: unknown, tiers: QuotaTier[]): QuotaState {
+  const source = value !== null && typeof value === 'object'
+    ? value as Partial<QuotaState> : {};
+  const integer = (n: unknown) =>
+    typeof n === 'number' && Number.isFinite(n)
+      ? Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, Math.floor(n))) : 0;
+  const currentTierIndex = Math.min(integer(source.currentTierIndex), tiers.length - 1);
+  const totalCompletedCycles = integer(source.totalCompletedCycles);
+  const currentPoints = Math.min(integer(source.currentPoints), tiers[currentTierIndex].targetPoints);
+  return {
+    currentTierIndex,
+    totalCompletedCycles,
+    currentPoints: currentTierIndex === tiers.length - 1 && totalCompletedCycles > 0
+      ? tiers[currentTierIndex].targetPoints : currentPoints,
+  };
+}
+
 export class QuotaManager {
   private static instance: QuotaManager;
   private state: Record<GameId, QuotaState> = {
@@ -221,7 +239,7 @@ export class QuotaManager {
     if (raw) {
       try {
         const parsed = JSON.parse(raw);
-        this.state[gameId] = parsed;
+        this.state[gameId] = normalizeQuotaState(parsed, this.getTiers(gameId));
       } catch {}
     }
   }
@@ -266,6 +284,12 @@ export class QuotaManager {
     const curState = this.state[gameId];
     const tiers = this.getTiers(gameId);
     const curTier = tiers[curState.currentTierIndex];
+
+    // Completed chapters stay complete; subsequent spins must not award the
+    // final-tier reward again. Preserve existing prestige history.
+    if (curState.currentTierIndex === tiers.length - 1 && curState.totalCompletedCycles > 0) {
+      return { unlockedTier: null, rewardCoins: 0 };
+    }
 
     curState.currentPoints += pointsGained;
 

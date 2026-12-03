@@ -1,7 +1,11 @@
 import { evaluateSpin, generateForcedGrid, generateRandomGrid } from './src/engine/evaluator';
 import { PAYLINES } from './src/engine/paylines';
 import { calculateProgression } from './src/engine/progression';
-import { getGame } from './src/games/gameRegistry';
+import { getGame, getAllGames } from './src/games/gameRegistry';
+import { quotaManager, normalizeQuotaState } from './src/engine/quotaSystem';
+import { normalizeGameStats, isSavedGrid } from './src/utils/playerState';
+import { storage } from './src/utils/storage';
+import assert from 'node:assert/strict';
 
 console.log('--- SLOTY ENGINE & MATH REGRESSION SUITE (self-measured — not a certification) ---');
 
@@ -262,5 +266,42 @@ for (let i = 1; i < xpSamples.length; i++) {
   prevProg = curr;
 }
 console.log(`✓ Progression maxBet monotonically non-decreasing (level 1..${prevProg.level}, up to maxBet=${prevProg.maxBet})`);
+
+
+// Saved data and quota regression checks (deterministic).
+assert.equal(storage.getNumber.call({ ...storage, getItem: () => 'Infinity' }, 'test', 7), 7);
+assert.equal(storage.getNumber.call({ ...storage, getItem: () => ' ' }, 'test', 7), 7);
+assert.equal(storage.getBoolean.call({ ...storage, getItem: () => 'invalid' }, 'test', true), true);
+assert.deepEqual(normalizeGameStats({ totalSpins: 12, totalWon: -1, biggestWin: 'bad' }), {
+  totalSpins: 12, totalWagered: 0, totalWon: 0, biggestWin: 0,
+  freeSpinsPlayed: 0, holdAndSpinsPlayed: 0,
+});
+assert.equal(calculateProgression(Infinity).level, 1);
+for (const def of getAllGames()) {
+  const valid = generateRandomGrid(def);
+  assert.equal(isSavedGrid(valid, def), true);
+  assert.equal(isSavedGrid({ length: def.reels }, def), false);
+  assert.equal(isSavedGrid(Array.from({ length: def.reels }, () => null), def), false);
+  const invalid = valid.map(col => [...col]);
+  invalid[0][0] = 'not-a-real-symbol' as typeof invalid[0][0];
+  assert.equal(isSavedGrid(invalid, def), false);
+
+  const tiers = quotaManager.getTiers(def.id);
+  assert.deepEqual(normalizeQuotaState(null, tiers), {
+    currentPoints: 0, currentTierIndex: 0, totalCompletedCycles: 0,
+  });
+  assert.equal(normalizeQuotaState({ currentTierIndex: 999 }, tiers).currentTierIndex, tiers.length - 1);
+  const awarded: number[] = [];
+  for (let spin = 0; spin < 10000 && awarded.length < tiers.length; spin++) {
+    const result = quotaManager.addSpinProgress(def.id, 100, 0);
+    if (result.unlockedTier) awarded.push(result.rewardCoins);
+  }
+  assert.deepEqual(awarded, tiers.map(tier => tier.coinReward));
+  for (let spin = 0; spin < 10; spin++) {
+    assert.deepEqual(quotaManager.addSpinProgress(def.id, 100, 0), { unlockedTier: null, rewardCoins: 0 });
+  }
+  assert.equal(quotaManager.getState(def.id).totalCompletedCycles, 1);
+}
+console.log('✓ Saved-state validation and one-time quota completion checks passed.');
 
 console.log('\n✓ ALL ENGINE & MATH REGRESSION CHECKS PASSED (regression guards for SLOTY\'s own model — not a certification)');

@@ -1,6 +1,7 @@
 import confetti from 'canvas-confetti';
 
 export function launchCoinFountain(intensity: 'big' | 'mega' | 'jackpot' = 'big') {
+  if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   const count = intensity === 'jackpot' ? 250 : intensity === 'mega' ? 140 : 70;
 
   // Gold coin colors
@@ -8,6 +9,7 @@ export function launchCoinFountain(intensity: 'big' | 'mega' | 'jackpot' = 'big'
 
   // Left cannon
   confetti({
+    disableForReducedMotion: true,
     particleCount: Math.floor(count / 2),
     angle: 60,
     spread: 60,
@@ -20,6 +22,7 @@ export function launchCoinFountain(intensity: 'big' | 'mega' | 'jackpot' = 'big'
 
   // Right cannon
   confetti({
+    disableForReducedMotion: true,
     particleCount: Math.floor(count / 2),
     angle: 120,
     spread: 60,
@@ -34,6 +37,7 @@ export function launchCoinFountain(intensity: 'big' | 'mega' | 'jackpot' = 'big'
     // Center fountain for epic jackpot
     setTimeout(() => {
       confetti({
+        disableForReducedMotion: true,
         particleCount: 150,
         spread: 100,
         origin: { y: 0.6 },

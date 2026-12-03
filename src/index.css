@@ -1201,3 +1201,79 @@
     animation-iteration-count: 1 !important;
   }
 }
+
+/* Cabinet-specific interaction highlights, without changing the machine layout. */
+[data-cabinet="vault-24k"] { --cabinet-focus: #fcd34d; }
+[data-cabinet="timber-critters"] { --cabinet-focus: #6ee7b7; }
+[data-cabinet="pixel-arcade"] { --cabinet-focus: #f0abfc; }
+[data-cabinet="ps2-legends"] { --cabinet-focus: #67e8f9; }
+
+[data-cabinet] :is(button, a[href], input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--cabinet-focus, #fcd34d);
+  outline-offset: 2px;
+}
+[data-cabinet-select]:focus-visible {
+  outline-offset: -3px !important;
+}
+[data-cabinet-select] {
+  position: relative;
+}
+[data-cabinet-select][aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  inset: auto 15% 1px;
+  height: 1px;
+  background: var(--cabinet-focus, #fcd34d);
+  box-shadow: 0 0 5px var(--cabinet-focus, #fcd34d);
+  pointer-events: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  [data-cabinet-select]:not(:disabled):not([aria-pressed="true"]):hover {
+    box-shadow: inset 0 -2px 0 var(--cabinet-focus, #fcd34d);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-cabinet-select] {
+    transition: none !important;
+  }
+}
+
+/* A visible, theme-matched loading state for code-split features. */
+.sloty-loading-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-content: center;
+  background: rgb(4 7 13 / 82%);
+  color: var(--cabinet-focus, #fcd34d);
+  font-size: .875rem;
+  font-weight: 700;
+  letter-spacing: .08em;
+}
+.sloty-recovery {
+  min-height: 100dvh;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: radial-gradient(ellipse at 50% 0%, #27200e, #07090e 65%);
+}
+.sloty-recovery-card {
+  width: min(100%, 28rem);
+  padding: 2rem;
+  border: 1px solid #72541d;
+  border-radius: .75rem;
+  background: #10141c;
+  box-shadow: 0 16px 60px #0008;
+  text-align: center;
+}
+.sloty-boot-brand {
+  color: #fcd34d;
+  font-size: 2rem;
+  font-weight: 900;
+  letter-spacing: .2em;
+}
+.sloty-recovery h1 { margin: .75rem 0; font-size: 1.25rem; font-weight: 700; }
+.sloty-recovery-card p:not(.sloty-boot-brand) { color: #cbd5e1; font-size: .9rem; line-height: 1.6; }
+.sloty-recovery button { margin-top: 1.5rem; padding: .65rem 1.3rem; border-radius: .4rem; background: #fcd34d; color: #17110a; font-weight: 800; }
+.sloty-recovery button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
