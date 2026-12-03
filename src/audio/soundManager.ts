@@ -7,6 +7,7 @@ class SoundManager {
   private isMusicMutedState: boolean = false;
   private sfxVolume: number = 0.85;
   private musicVolume: number = 0.70;
+  private hapticsEnabled = storage.getBoolean('sloty_haptics', true);
 
   // Master Background Music Bus & Butterworth Warmth Lowpass Filter
   private musicBus: GainNode | null = null;
@@ -25,11 +26,17 @@ class SoundManager {
   constructor() {
     this.isMuted = storage.getBoolean('sloty_muted', false);
     this.isMusicMutedState = !storage.getBoolean('sloty_music_enabled', true);
-    this.sfxVolume = storage.getNumber('sloty_sfx_volume', 85) / 100;
-    this.musicVolume = storage.getNumber('sloty_music_volume', 70) / 100;
+    this.sfxVolume = Math.max(0, Math.min(100, storage.getNumber('sloty_sfx_volume', 85))) / 100;
+    this.musicVolume = Math.max(0, Math.min(100, storage.getNumber('sloty_music_volume', 70))) / 100;
+  }
+
+  public setHapticsEnabled(enabled: boolean) {
+    this.hapticsEnabled = enabled;
+    storage.setItem('sloty_haptics', String(enabled));
   }
 
   public vibrate(pattern: number | number[] = 20) {
+    if (!this.hapticsEnabled) return;
     if (typeof window !== 'undefined' && 'navigator' in window && 'vibrate' in navigator) {
       try {
         navigator.vibrate(pattern);

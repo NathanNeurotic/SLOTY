@@ -1277,3 +1277,35 @@
 .sloty-recovery-card p:not(.sloty-boot-brand) { color: #cbd5e1; font-size: .9rem; line-height: 1.6; }
 .sloty-recovery button { margin-top: 1.5rem; padding: .65rem 1.3rem; border-radius: .4rem; background: #fcd34d; color: #17110a; font-weight: 800; }
 .sloty-recovery button:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+
+/* Cabinet-matched player tools, using native dialog focus management. */
+.sloty-preferences {
+  --pref-accent: var(--cabinet-focus, #fcd34d);
+  margin: auto; width: min(94vw, 35rem); max-height: 90dvh; overflow: auto;
+  padding: 1.25rem; color: #e2e8f0; background: linear-gradient(155deg, #1b2332, #0a0e17 60%);
+  border: 1px solid var(--pref-accent); border-radius: 1rem;
+  box-shadow: 0 18px 80px #000b; user-select: text;
+}
+.sloty-preferences::backdrop { background: #02040cce; backdrop-filter: blur(5px); }
+.sloty-pref-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-bottom: .9rem; border-bottom: 1px solid #ffffff20; }
+.sloty-pref-header small { color: var(--pref-accent); font: 700 .65rem monospace; letter-spacing: .15em; }
+.sloty-pref-header h2 { font-size: 1.35rem; font-weight: 800; }
+.sloty-pref-header button { width: 2.5rem; height: 2.5rem; font-size: 1.5rem; }
+.sloty-preferences section { margin-top: 1rem; padding-bottom: 1rem; border-bottom: 1px solid #ffffff18; }
+.sloty-preferences h3 { color: var(--pref-accent); font-size: .8rem; font-weight: 800; text-transform: uppercase; letter-spacing: .08em; margin-bottom: .65rem; }
+.sloty-preferences p, .sloty-preferences footer { font-size: .8rem; line-height: 1.5; color: #b9c4d3; margin-top: .6rem; overflow-wrap: anywhere; }
+.sloty-preferences button, .sloty-tools-link { padding: .65rem; color: #e2e8f0; background: #111b2a; border: 1px solid #ffffff25; border-radius: .5rem; font-weight: 700; min-height: 40px; }
+.sloty-tools-link { width: 100%; font-size: .75rem; color: var(--cabinet-focus, #fcd34d); }
+.sloty-preferences button[aria-pressed="true"] { border-color: var(--pref-accent); color: var(--pref-accent); background: #233044; }
+.sloty-preferences button:disabled { opacity: .45; cursor: not-allowed; }
+.sloty-preset-grid, .sloty-stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; }
+.sloty-preset-grid small, .sloty-stat-grid small { display: block; font-size: .7rem; color: #aab9ca; font-weight: 400; line-height: 1.35; }
+.sloty-preset-grid strong { display: block; font-size: .85rem; }
+.sloty-stat-grid > div { padding: .6rem; border: 1px solid #ffffff15; border-radius: .5rem; background: #0a101b; overflow-wrap: anywhere; }
+.sloty-stat-grid strong { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.sloty-pref-toggle { display: flex; justify-content: space-between; align-items: center; padding: .7rem 0 0; font-size: .85rem; }
+.sloty-pref-toggle input { width: 1.25rem; height: 1.25rem; accent-color: var(--pref-accent); }
+.sloty-pref-actions { display: flex; flex-wrap: wrap; gap: .5rem; margin-top: .7rem; }
+.sloty-pref-actions button { flex: 1; font-size: .8rem; }
+.sloty-restore-confirm { padding: .65rem; margin-top: .7rem; border: 1px solid #b5893c; border-radius: .5rem; }
+@media (max-width: 400px) { .sloty-stat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sloty-preferences { padding: .9rem; } }

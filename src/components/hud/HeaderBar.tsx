@@ -36,6 +36,8 @@ interface HeaderBarProps {
   isSpinning?: boolean;
   onToggleMute: () => void;
   onOpenPaytable: () => void;
+  onOpenPreferences: () => void;
+  onToolsOpenChange: (open: boolean) => void;
   onOpenBonusWheel: () => void;
   onToggleDebug?: () => void;
   onOpenLeaderboard?: () => void;
@@ -58,6 +60,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   isSpinning = false,
   onToggleMute,
   onOpenPaytable,
+  onOpenPreferences,
+  onToolsOpenChange,
   onOpenBonusWheel,
   onToggleDebug,
   onOpenLeaderboard,
@@ -71,6 +75,10 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
   const [showMobileToolsDrawer, setShowMobileToolsDrawer] = useState(false);
   const [sfxVol, setSfxVol] = useState(() => Math.round(soundManager.getSFXVolume() * 100));
   const [musicVol, setMusicVol] = useState(() => Math.round(soundManager.getMusicVolume() * 100));
+
+  useEffect(() => {
+    onToolsOpenChange(showAudioPopover || showMobileToolsDrawer);
+  }, [showAudioPopover, showMobileToolsDrawer, onToolsOpenChange]);
 
   // Sync music state with engine
   useEffect(() => {
@@ -382,6 +390,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 </button>
               </div>
 
+              <button type="button" className="sloty-tools-link mb-3" onClick={() => { setShowAudioPopover(false); onOpenPreferences(); }}>Cabinet preferences &amp; save tools</button>
+
               {/* Instant Full Sound Test Button */}
               <button
                 onClick={handleTestAudio}
@@ -404,6 +414,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   type="range"
                   min="0"
                   max="100"
+                  aria-label="Music volume"
                   value={musicVol}
                   onChange={handleMusicChange}
                   className="w-full accent-emerald-400 cursor-pointer"
@@ -423,6 +434,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   type="range"
                   min="0"
                   max="100"
+                  aria-label="Sound effects volume"
                   value={sfxVol}
                   onChange={handleSfxChange}
                   className="w-full accent-amber-400 cursor-pointer"
@@ -492,6 +504,8 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                 ✕
               </button>
             </div>
+
+            <button type="button" className="sloty-tools-link" onClick={() => { setShowMobileToolsDrawer(false); onOpenPreferences(); }}>Cabinet preferences &amp; save tools</button>
 
             {/* Quick Action Buttons */}
             <div className="grid grid-cols-2 gap-2">
@@ -591,6 +605,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   type="range"
                   min="0"
                   max="100"
+                  aria-label="Music volume"
                   value={musicVol}
                   onChange={handleMusicChange}
                   className="w-full accent-emerald-400 cursor-pointer"
@@ -606,6 +621,7 @@ export const HeaderBar: React.FC<HeaderBarProps> = ({
                   type="range"
                   min="0"
                   max="100"
+                  aria-label="Sound effects volume"
                   value={sfxVol}
                   onChange={handleSfxChange}
                   className="w-full accent-amber-400 cursor-pointer"
