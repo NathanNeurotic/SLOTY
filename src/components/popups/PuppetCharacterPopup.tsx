@@ -16,7 +16,6 @@ interface PuppetCharacterPopupProps {
   consecutiveWins?: number;
   winAmount?: number;
   unlockedTier?: QuotaTier | null;
-  onRewardCoins?: (coins: number) => void;
   onClearUnlockedTier?: () => void;
 }
 
@@ -202,7 +201,6 @@ export const PuppetCharacterPopup: React.FC<PuppetCharacterPopupProps> = ({
   consecutiveWins = 0,
   winAmount = 0,
   unlockedTier = null,
-  onRewardCoins,
   onClearUnlockedTier,
 }) => {
   const isTimber = activeGameId === 'timber-critters';
@@ -347,11 +345,10 @@ export const PuppetCharacterPopup: React.FC<PuppetCharacterPopupProps> = ({
     const tierSnapshot = unlockedTier;
     const raf = requestAnimationFrame(() => {
       triggerPopup('quota', tierSnapshot.dialogueUnlock);
-      onRewardCoins?.(tierSnapshot.coinReward);
       onClearUnlockedTier?.();
     });
     return () => cancelAnimationFrame(raf);
-  }, [unlockedTier, onRewardCoins, onClearUnlockedTier, triggerPopup]);
+  }, [unlockedTier, onClearUnlockedTier, triggerPopup]);
 
   const handleCharacterClick = () => {
     triggerPopup('idle');
@@ -525,7 +522,7 @@ export const PuppetCharacterPopup: React.FC<PuppetCharacterPopupProps> = ({
           <div className="pt-1 border-t border-white/10">
             <div className="flex items-center justify-between text-[7px] sm:text-[7.5px] font-mono text-white/70 mb-0.5">
               <span className="truncate uppercase font-bold text-amber-300 max-w-[170px] sm:max-w-[210px]">
-                TIER {curTier.tier}: {curTier.name}
+                {quotaState.totalCompletedCycles > 0 ? 'CHAPTER COMPLETE' : `TIER ${curTier.tier}`}: {curTier.name}
               </span>
               <span className="font-bold text-yellow-300 ml-1 flex-shrink-0">
                 {quotaState.currentPoints.toLocaleString()} / {curTier.targetPoints.toLocaleString()} pts

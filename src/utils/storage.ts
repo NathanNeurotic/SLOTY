@@ -94,16 +94,17 @@ export const storage = {
   // Number helper
   getNumber(key: string, defaultValue: number): number {
     const val = this.getItem(key);
-    if (val === null) return defaultValue;
+    if (val === null || val.trim() === '') return defaultValue;
     const parsed = Number(val);
-    return isNaN(parsed) ? defaultValue : parsed;
+    return Number.isFinite(parsed) ? parsed : defaultValue;
   },
 
   // Boolean helper
   getBoolean(key: string, defaultValue: boolean): boolean {
     const val = this.getItem(key);
-    if (val === null) return defaultValue;
-    return val === 'true';
+    if (val === 'true') return true;
+    if (val === 'false') return false;
+    return defaultValue;
   },
 
   // JSON helper
